@@ -20,7 +20,7 @@ ind_nogo    = find(nogo == 1);
 ind_go      = setdiff(1:length(ind_rew),ind_nogo);
 trials_nogo = trials_corre(ind_nogo);
 trials_go   = trials_corre(ind_go);
-trials_corr = [trials_nogo trials_go];
+trials_corr = [trials_go trials_nogo];
 
 % Define lags to be built into the task events
 lags.npentry      = [-7 7];
