@@ -19,7 +19,6 @@ lemFiles(ismember({lemFiles.rat},lemCfg.excludeRats)) = [];
 
 evRefs  = gng.analysis.beh_refs;   % {'npentry','go','nogo','rew','lp'}
 nShuff  = gng.lem.nShuffles;
-nogo    = 1;                      % saved with the results
 
 warning('off','all')
 
@@ -86,7 +85,6 @@ for ifile = 1:length(lemFiles)
             saveName  = lemCfg.saveName;
         end
         lem.rat_name           = ratName;
-        lem.nogo               = nogo;
         lem.trials             = trials;
         lem.firingRates        = firingRates;
         lem.firingRatesAverage = firingRatesAverage;

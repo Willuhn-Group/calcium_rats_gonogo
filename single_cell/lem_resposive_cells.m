@@ -208,7 +208,6 @@ end
 
 %%
 
-
 wfig(222); clf; 
 set(gcf,"Position",[1326 422 387 452],"Renderer","painters")
 bar(1:3:13,resp_cells.exc.mean_val(1:2:10),'BarWidth',0.3,'FaceColor',gng.graph.colors.area{1},'FaceAlpha',0.6)
