@@ -1,7 +1,7 @@
 
 function cfg = gngConfig
 
-% cfg = gonogo_mainconfig creates the main configuration structure of the
+% cfg = gngConfig creates the main configuration structure of the
 % calcum imaging, Go/No-go project. 
 %
 % Inputs (none)
@@ -53,6 +53,41 @@ cfg.data.mainPath = cfg.folder.process;
 cfg.data.levelName = {'area','rat'};
 cfg.data.folderCode = {'*L','*'};
 cfg.data.fileCode = {'trials.mat'};
+
+%% Linear encoding model (gngLinearModel) %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% One configuration per task rule. gngLinearModel picks one with its 'rule' variable.
+%   fileCode: trial file name pattern (passed to projectFiles)
+%   window: frames [before after] the nose-poke entry kept for each trial (15 fps)
+%   events: indices of the events tested (1 npentry, 2 go/DRO tone, 3 no-go tone,
+%           4 reward, 5 lever press). The full model always has all five event
+%           blocks; in DRO sessions the lever-press block is empty (no presses in
+%           correct trials), so event 5 is not tested.
+%   minFrames: trials shorter than this are removed before preprocessing ([] = no filter)
+%   excludeRats: rats left out of this rule
+%   saveName: output file name (sprintf pattern; omission: session id and rat name)
+cfg.lem.nShuffles = 300;
+
+cfg.lem.regular.fileCode    = 'trials.mat';
+cfg.lem.regular.window      = [29 60];
+cfg.lem.regular.events      = 1:5;
+cfg.lem.regular.minFrames   = [];
+cfg.lem.regular.excludeRats = {};
+cfg.lem.regular.saveName    = 'lem_nogo1.mat';
+
+cfg.lem.omission.fileCode    = 'trials_o*.mat';
+cfg.lem.omission.window      = [29 63];   % 3 extra frames to include reward in DRO trials
+cfg.lem.omission.events      = 1:4;
+cfg.lem.omission.minFrames   = 93;
+cfg.lem.omission.excludeRats = {'Sep'};   % excluded because of low performance
+cfg.lem.omission.saveName    = 'lem_o%i_%s.mat';
+
+% rat/rule-specific peculiarities of the trial files
+%   trialsVar: name of the variable holding the trials struct (default 'trials')
+%   dropPressTrials: remove trials with any lever press
+cfg.lem.ratFix(1).rat             = 'Pipa';
+cfg.lem.ratFix(1).rule            = 'omission';
+cfg.lem.ratFix(1).trialsVar       = 'FV_trials';
+cfg.lem.ratFix(1).dropPressTrials = true;
 
 %%
 % Behavioral MedPC config

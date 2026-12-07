@@ -1,15 +1,15 @@
 %% this script takes the LME results from regular and omission trials
 
 clear; clc
-gng = gonogo_mainconfig;
-load(fullfile(gng.file.process,'lem_results.mat'))
+gng = gngConfig;
+load(fullfile(gng.folder.process,'lem_results.mat'))
 tr_label  = fieldnames(lem);
 beh_refs = gng.analysis.beh_refs;
 
 %% read LME results and compare to the shuffled data to identify responsive cells
 
-% lem.regular   = importdata(fullfile(gng.file.support,'lem_regular.mat'));
-% lem.omission  = importdata(fullfile(gng.file.support,'lem_omission.mat'));
+% lem.regular   = importdata(fullfile(gng.folder.support,'lem_regular.mat'));
+% lem.omission  = importdata(fullfile(gng.folder.support,'lem_omission.mat'));
 % tr_label  = fieldnames(lem);
 % 
 % for itr = 1:2
@@ -29,7 +29,7 @@ beh_refs = gng.analysis.beh_refs;
 %         end
 %     end
 % end
-% % save(fullfile(gng.file.process,'lem_results.mat'),"lem")
+% % save(fullfile(gng.folder.process,'lem_results.mat'),"lem")
 
 %% read the lem results and plot the number of responsive cells in regular and omission trials
 
@@ -96,7 +96,7 @@ for itr = 2%1:2
 
             table_name = sprintf('resp_cells_%s_%i.csv',tr_label{itr},isession);
 
-            % writetable(loc_table,fullfile(gng.file.publications,'/paper/figure_1/data/',table_name))
+            % writetable(loc_table,fullfile(gng.folder.publications,'/paper/figure_1/data/',table_name))
 
             subplot(1,3,isp)
             bar(1:3:13,var_means(1:3:13),'BarWidth',0.25,'FaceColor',gng.graph.colors.area{1},'FaceAlpha',0.6)
@@ -133,7 +133,7 @@ for irat = 1:length(rat_ids)
     wide_table.area_label(irat) = loop_data.area_label;
 end
 table_name = sprintf('resp_cells_%s_%i_wide.csv',tr_label{itr},isession);
-% writetable(wide_table,fullfile(gng.file.publications,'/paper/figure_1/data/',table_name))
+% writetable(wide_table,fullfile(gng.folder.publications,'/paper/figure_1/data/',table_name))
 
 %% cells responding exclusively to a specific event
 
@@ -167,12 +167,12 @@ for ibeh = [1 2 3 5 4]
     end
 end
 
-% save(fullfile(gng.file.publications,'/paper/figure_1/data/','resp_cells.mat'),'resp_cells') 
+% save(fullfile(gng.folder.publications,'/paper/figure_1/data/','resp_cells.mat'),'resp_cells') 
 %% comparing regular vs omission
 
 bar_cfg             = [];
 bar_cfg.position    = [1 2];
-bar_cfg.max_jitter  = 0.1;
+bar_cfg.maxJitter   = 0.1;
 bar_cfg.paired      = true;
 bar_cfg.transparency= 0.5;
 bar_cfg.error       = true;
@@ -182,22 +182,22 @@ isp      = 1;
 
 wfig(2); clf
 for iarea = 1:2
-    om_results  = pick_files(lem.omission,'session_id',omission,'area_id',iarea);
-    reg_results = pick_files(lem.regular,'area_id',iarea);
+    om_results  = getEntry(lem.omission,'session_id',omission,'area_id',iarea);
+    reg_results = getEntry(lem.regular,'area_id',iarea);
 
-    bar_cfg.bar_color = gng.graph.colors.area{iarea};
-    bar_cfg.dot_color = gng.graph.colors.area{iarea};
+    bar_cfg.barColor = gng.graph.colors.area{iarea};
+    bar_cfg.dotColor = gng.graph.colors.area{iarea};
 
     for ibeh = 1:4
-        resp_cells  = nan(length(om_results),2);
+        resp_perc   = nan(length(om_results),2);
         beh_ref     = gng.analysis.beh_refs{ibeh};
         for irat = 1:length(om_results)
-            reg_data            = pick_files(reg_results,'rat_label',om_results(irat).rat_label);
-            resp_cells(irat,1)  = 100 * length(reg_data.([beh_ref '_cells'])) / reg_data.ncells;
-            resp_cells(irat,2)  = 100 * length(om_results(irat).([beh_ref '_cells'])) / om_results(irat).ncells;
+            reg_data            = getEntry(reg_results,'rat_label',om_results(irat).rat_label);
+            resp_perc(irat,1)   = 100 * length(reg_data.([beh_ref '_cells'])) / reg_data.ncells;
+            resp_perc(irat,2)   = 100 * length(om_results(irat).([beh_ref '_cells'])) / om_results(irat).ncells;
         end
         subplot (2,4,isp)
-        bar_disp_dots(resp_cells,bar_cfg);
+        barDots(resp_perc,bar_cfg);
         title([gng.analysis.area_label{iarea} ' - '  gng.analysis.beh_label{ibeh}])
         xticklabels({'','Regular','Omission'});
         ylabel '% resp. cells'; xlabel 'Session'
@@ -211,11 +211,11 @@ end
 
 wfig(222); clf; 
 set(gcf,"Position",[1326 422 387 452],"Renderer","painters")
-bar(1:3:13,mean_val(1:2:10),'BarWidth',0.3,'FaceColor',gng.graph.colors.area{1},'FaceAlpha',0.6)
+bar(1:3:13,resp_cells.exc.mean_val(1:2:10),'BarWidth',0.3,'FaceColor',gng.graph.colors.area{1},'FaceAlpha',0.6)
 hold on
-bar(2:3:14,mean_val(2:2:10),'BarWidth',0.3,'FaceColor',gng.graph.colors.area{2},'FaceAlpha',0.6)
-errorbar(1:3:13,mean_val(1:2:10),err_val(1:2:10),'.k')
-errorbar(2:3:14,mean_val(2:2:10),err_val(2:2:10),'.k')
+bar(2:3:14,resp_cells.exc.mean_val(2:2:10),'BarWidth',0.3,'FaceColor',gng.graph.colors.area{2},'FaceAlpha',0.6)
+errorbar(1:3:13,resp_cells.exc.mean_val(1:2:10),resp_cells.exc.err_val(1:2:10),'.k')
+errorbar(2:3:14,resp_cells.exc.mean_val(2:2:10),resp_cells.exc.err_val(2:2:10),'.k')
 plot([0 15],[10 10],'--','color',0.65 * ones(1,3));
 plot([0 15],[50 50],'--','color',0.65 * ones(1,3));
 hold off; box off; xlim([0 15])

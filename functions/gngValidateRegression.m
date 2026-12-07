@@ -6,7 +6,7 @@ max_frames = size(firingRates,4);
 
 ind_del=[];
 for i_check = 1:length(task_Event2)
-    if size(task_Event2(i_check).val,1) < max_frames*(5-length(event)) || (size(task_Event1(i_check).val,1) < 450)
+    if size(task_Event2(i_check).val,1) < max_frames*(5-length(event)) || (size(task_Event1(i_check).val,1) < max_frames*5)
         ind_del = [ind_del i_check];
     end
 end

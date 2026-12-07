@@ -61,8 +61,8 @@ inhibition (DRO) rather than response execution (Go/No-Go).
              # dPCA wrapper, decoding, and responsive-cell detection
 /behavior    # Trial building from raw traces + MedPC logs, and behavioral
              # performance analyses (Go/No-Go performance, latencies, DRO head entries)
-/single_cell # Single-cell responsivity to task variables (linear mixed-effects
-             # models vs. surrogate/shuffled data)
+/single_cell # Single-cell responsivity to task events (linear encoding model with
+             # nested full vs. reduced models, tested against shuffled data)
 /population  # Population-level trajectory analyses (dPCA-based dimensionality
              # reduction, Go/No-Go decoding, shuffled controls)
 ```
@@ -71,29 +71,33 @@ Key files:
 
 | File | Role |
 |---|---|
-| [functions/gonogo_mainconfig.m](functions/gonogo_mainconfig.m) | Central config: project paths, per-rat behavioral parameters, analysis/graphics settings, assembly-detection settings. Loaded at the top of most scripts. |
+| [functions/gngConfig.m](functions/gngConfig.m) | Central config: project paths, data-file organization, per-rat behavioral parameters, linear-model settings for regular (Go/No-go) and omission (DRO) sessions, analysis/graphics settings. |
 | [behavior/FV_BuildTrials.m](behavior/FV_BuildTrials.m) | Segments a continuous CNMF-E calcium trace (`result.C_raw`) into per-trial structures aligned to MedPC behavioral events; deconvolves traces (OASIS, AR(2)). |
-| [functions/DataPreProcess_correct.m](functions/DataPreProcess_correct.m) | Z-scores, baseline-corrects, and time-aligns per-trial traces around the nose-poke entry, producing the trial × condition tensors used for dPCA. |
-| [functions/dpca_gonogo_corr.m](functions/dpca_gonogo_corr.m) | Wraps the [dPCA toolbox](https://github.com/machenslab/dPCA) (Kobak et al.) to extract task- and time-related population components. |
-| [functions/DecodeTrajs_correct.m](functions/DecodeTrajs_correct.m) / [functions/GoNogoPerf_correct.m](functions/GoNogoPerf_correct.m) | LDA decoding of Go vs. No-Go identity from population trajectories, and decoder performance summaries (real vs. shuffled). |
-| [functions/FindCells.m](functions/FindCells.m) | Flags a cell as "responsive" by comparing an observed statistic to its shuffled/surrogate distribution (97.5th-percentile threshold). |
-| [single_cell/omission_lem.m](single_cell/omission_lem.m), [single_cell/lem_resposive_cells.m](single_cell/lem_resposive_cells.m) | Fit linear mixed-effects models per cell against task variables (with surrogate shuffles) and identify/compare responsive cells across regular and omission (DRO) sessions. |
+| [functions/gngPreProcess.m](functions/gngPreProcess.m) | Z-scores, baseline-corrects and cuts per-trial traces around the nose-poke entry, producing the trial × condition tensors used by the linear model (and dPCA). |
+| [single_cell/gngLinearModel.m](single_cell/gngLinearModel.m) | Runs the linear encoding model for all sessions of a task rule (`'regular'` or `'omission'`): full and reduced models, shuffled models, partial F statistics and responsive cells. |
+| [functions/buildEventMatrix.m](functions/buildEventMatrix.m), [functions/gngRegression.m](functions/gngRegression.m), [functions/gngValidateRegression.m](functions/gngValidateRegression.m) | Build the event design matrix, fit the full/reduced models (5-fold, `lscov`) and compute the partial F statistics (true and shuffled). |
+| [functions/FindCells.m](functions/FindCells.m) | Flags a cell as responsive to an event when its F statistic exceeds the 97.5th percentile of its shuffled distribution. |
+| [single_cell/lem_resposive_cells.m](single_cell/lem_resposive_cells.m) | Percentage of responsive cells per event and area, and cells responsive to a single event (Fig. 1j). |
 | [population/create_trajectory_files.m](population/create_trajectory_files.m), [population/shuffle_trajectories.m](population/shuffle_trajectories.m) | Build (real and shuffled) dPCA trajectories per animal from correct trials. |
 | [population/create_traj_feats_files.m](population/create_traj_feats_files.m), [population/analysis_trajectories.m](population/analysis_trajectories.m), [population/rew_aligned_trajectories.m](population/rew_aligned_trajectories.m) | Extract trajectory features (explained variance, length, distance) and compare them across areas (PL/IL) and task stages (regular/DRO). |
 
-**Note:** several helper functions called throughout these scripts (e.g., `pick_files`/`get_entry`,
-`proj_organigram`, `ProcessMedPC`, `wfig`) are not yet included in this repository — they belong to
-shared lab utilities. `TBD`: confirm whether these should be added here (e.g., under `functions/`)
-or referenced as a separate dependency.
+**Note:** the code is being cleaned and reorganized figure by figure. Scripts in `population/` and
+`behavior/` still call older function names (e.g., `gonogo_mainconfig`, `DataPreProcess_correct`,
+`dpca_gonogo_corr`, `pick_files`) and will be updated as each figure is revised.
 
 ## Requirements
 
 - MATLAB R2020a or later
-- MATLAB Statistics and Machine Learning Toolbox (used for LDA decoding via `classify`)
+- [utilities_matlab](https://github.com/Willuhn-Group/utilities_matlab) (Willuhn lab): general file and
+  plotting helpers used throughout this repository — `projectFiles` (file lists from the project folder
+  structure), `getEntry` (select entries of a struct/table; replaces the older `pick_files`/`get_entry`),
+  `wfig` and `barDots` (replaces `bar_disp_dots`). Clone it and add it to the MATLAB path
+  (`addpath(genpath('path/to/utilities_matlab'))`). `projectFiles` currently builds Windows-style paths (`\`).
+- MATLAB Statistics and Machine Learning Toolbox (`cvpartition`, `fcdf`, `prctile` in the linear model;
+  `classify` for LDA decoding)
 - [dPCA toolbox](https://github.com/machenslab/dPCA) (Kobak et al.) for demixed principal component analysis
 - OASIS calcium deconvolution (`deconvolveCa`, AR(2) model) — as used in [CaImAn](https://github.com/flatironinstitute/CaImAn-MATLAB)/CNMF-E pipelines
 - Upstream source extraction via [CNMF-E](https://github.com/zhoupc/CNMF_E) (not part of this repository; scripts consume its `C_raw` output)
-- `TBD`: any additional toolboxes (e.g., Statistics/LME-specific) used in `single_cell/omission_lem.m`
 
 ## Usage
 

@@ -33,8 +33,16 @@ for itrial = 1:length(trials)
     % no nose-poke
     if isempty(trials(itrial).nosepokeentryframe)
         ind_ee = cat(2, ind_ee, itrial);
+        continue
+    end
+
+    % requested window [npentry - lim(1), npentry + lim(2)] outside the trial
+    npentry = trials(itrial).nosepokeentryframe;
+    if npentry - lim(1) < 1 || npentry + lim(2) > size(trials(itrial).Craw,2)
+        ind_ee = cat(2, ind_ee, itrial);
     end
 end
+ind_ee = unique(ind_ee);
 trials(ind_ee) = [];
 
 %% Z-scores

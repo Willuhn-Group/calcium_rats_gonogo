@@ -41,7 +41,8 @@ K = nan(n_neurons, 5, size(task_event(1).val,1) + 1);
 for icell = 1:n_neurons % for each cell (calcium trace)
 
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-    % concatenates the go and nogo trials. tmp_cell = [nframes x ntrials]
+    % concatenates the go and nogo trials (Go first: must match the trial
+    % order of buildEventMatrix). tmp_cell = [nframes x ntrials]
     tmp_cell = squeeze(firingRates(icell,2,1,:,1:trialNum(1,2,1)));
     tmp_cell = [tmp_cell squeeze(firingRates(icell,1,1,:,1:trialNum(1,1,1)))];
     tmp_cell(:,ind_del) = [];
