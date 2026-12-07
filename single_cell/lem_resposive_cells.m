@@ -40,7 +40,7 @@ set(gcf,'Renderer','painters')
 isp = 1;
 resp_cells.beh_labels = gng.analysis.beh_label([1:3 5 4]);
 
-for itr = 2%1:2
+for itr = 1:2   % 1 regular, 2 omission (order of fieldnames(lem))
     il_flags = cellfun(@(x) strcmp(x,'IL'),{lem.(tr_label{itr}).area_label});
 
     for isession = 1:2
@@ -85,8 +85,11 @@ for itr = 2%1:2
                 area_labels = cat(1,area_labels,loc_areas(session_flags));
             end
 
-            resp_cells.var_means  = var_means;
-            resp_cells.var_std    = var_std;
+            % Fig 1j uses the regular sessions only
+            if strcmp(tr_label{itr},'regular')
+                resp_cells.var_means  = var_means;
+                resp_cells.var_std    = var_std;
+            end
 
             loc_table = array2table(anova_data{isp},'VariableNames',{'perc','animal_id','area_id','beh_var'});
             loc_table.beh_labels = tab_labels;
@@ -109,7 +112,7 @@ for itr = 2%1:2
             hold off; box off; xlim([0 15])
             set(gca,'xtick',[1.5 4. 7.5 10.5 13.5],'XTickLabel',gng.analysis.beh_label([1:3 5 4]))
             ylabel '% responsive cells'
-            title(titles{isp + 1})
+            title(titles{isp})
             legend({'IL','PL'},'Location','northwest')
             ylim([0 100])
             isp = isp + 1;

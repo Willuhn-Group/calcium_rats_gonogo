@@ -44,6 +44,12 @@ for ifile = 1:length(lemFiles)
         nFrames = cellfun(@(x) size(x,2),{trials.Craw});
         trials(nFrames < lemCfg.minFrames) = [];
     end
+
+    % cells at zero in every frame (e.g. Nov, cell 30) cannot be z-scored
+    [trials,silentCells] = gngRemoveSilentCells(trials);
+    if ~isempty(silentCells)
+        fprintf('  removed silent cell(s): %s\n',num2str(silentCells))
+    end
     %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
     % z-scores, baseline-subtracts and cuts the trials around the nose-poke entry
@@ -85,6 +91,7 @@ for ifile = 1:length(lemFiles)
             saveName  = lemCfg.saveName;
         end
         lem.rat_name           = ratName;
+        lem.silentCells        = silentCells;   % removed before z-scoring (original numbering)
         lem.trials             = trials;
         lem.firingRates        = firingRates;
         lem.firingRatesAverage = firingRatesAverage;

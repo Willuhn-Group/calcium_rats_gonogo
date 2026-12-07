@@ -65,6 +65,7 @@ inhibition (DRO) rather than response execution (Go/No-Go).
              # nested full vs. reduced models, tested against shuffled data)
 /population  # Population-level trajectory analyses (dPCA-based dimensionality
              # reduction, Go/No-Go decoding, shuffled controls)
+/figures     # One script per paper figure, plotting all its panels from processed data
 ```
 
 Key files:
@@ -73,11 +74,14 @@ Key files:
 |---|---|
 | [functions/gngConfig.m](functions/gngConfig.m) | Central config: project paths, data-file organization, per-rat behavioral parameters, linear-model settings for regular (Go/No-go) and omission (DRO) sessions, analysis/graphics settings. |
 | [behavior/FV_BuildTrials.m](behavior/FV_BuildTrials.m) | Segments a continuous CNMF-E calcium trace (`result.C_raw`) into per-trial structures aligned to MedPC behavioral events; deconvolves traces (OASIS, AR(2)). |
+| [functions/gngRemoveSilentCells.m](functions/gngRemoveSilentCells.m) | Removes cells whose denoised trace is zero in every frame (they cannot be z-scored). |
 | [functions/gngPreProcess.m](functions/gngPreProcess.m) | Z-scores, baseline-corrects and cuts per-trial traces around the nose-poke entry, producing the trial × condition tensors used by the linear model (and dPCA). |
 | [single_cell/gngLinearModel.m](single_cell/gngLinearModel.m) | Runs the linear encoding model for all sessions of a task rule (`'regular'` or `'omission'`): full and reduced models, shuffled models, partial F statistics and responsive cells. |
 | [functions/buildEventMatrix.m](functions/buildEventMatrix.m), [functions/gngRegression.m](functions/gngRegression.m), [functions/gngValidateRegression.m](functions/gngValidateRegression.m) | Build the event design matrix, fit the full/reduced models (5-fold, `lscov`) and compute the partial F statistics (true and shuffled). |
 | [functions/FindCells.m](functions/FindCells.m) | Flags a cell as responsive to an event when its F statistic exceeds the 97.5th percentile of its shuffled distribution. |
 | [single_cell/lem_resposive_cells.m](single_cell/lem_resposive_cells.m) | Percentage of responsive cells per event and area, and cells responsive to a single event (Fig. 1j). |
+| [single_cell/model_heatmaps.m](single_cell/model_heatmaps.m) | Trial-averaged activity of every cell aligned to nose-poke entry, tones, lever press and reward, sorted by peak time (Fig. 1i). |
+| [figures/figure_1.m](figures/figure_1.m) | Plots the panels of Figure 1 from the processed data. |
 | [population/create_trajectory_files.m](population/create_trajectory_files.m), [population/shuffle_trajectories.m](population/shuffle_trajectories.m) | Build (real and shuffled) dPCA trajectories per animal from correct trials. |
 | [population/create_traj_feats_files.m](population/create_traj_feats_files.m), [population/analysis_trajectories.m](population/analysis_trajectories.m), [population/rew_aligned_trajectories.m](population/rew_aligned_trajectories.m) | Extract trajectory features (explained variance, length, distance) and compare them across areas (PL/IL) and task stages (regular/DRO). |
 
@@ -87,7 +91,7 @@ Key files:
 
 ## Requirements
 
-- MATLAB R2020a or later
+- MATLAB R2023a or later (`"omitmissing"` option of `mean`)
 - [utilities_matlab](https://github.com/Willuhn-Group/utilities_matlab) (Willuhn lab): general file and
   plotting helpers used throughout this repository — `projectFiles` (file lists from the project folder
   structure), `getEntry` (select entries of a struct/table; replaces the older `pick_files`/`get_entry`),

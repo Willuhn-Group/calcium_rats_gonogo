@@ -1,80 +1,86 @@
+%% Fig 1i: trial-averaged activity of every cell aligned to each task event
+% Regular (Go/No-go) sessions, correct trials only. Activity is the z-scored,
+% baseline-subtracted denoised trace (gngPreProcess). Cells are pooled across
+% rats per area and sorted by the time of their peak around nose-poke entry.
+
 clear; clc
-gng = gonogo_mainconfig;
-% load(fullfile(gng.file.process,'lem_results.mat'))
-load(fullfile(gng.file.support,'regular_trials.mat'))
-% tr_label  = fieldnames(lem);
- 
-%%
-clc; clear heat_map
+saveFlag = false;            % set to true to save heat_map.mat for figure_1
+
+gng      = gngConfig;
+win      = [29 72];          % frames before/after nose-poke entry cut by gngPreProcess
+evWin    = -15:15;           % frames shown around each event (-1 to +1 s at 15 fps)
+npCol    = win(1) + 1;       % column of the nose-poke entry in firingRates
+toneCol  = npCol + 7;        % tones start 7 frames after nose-poke entry (as in buildEventMatrix)
+evRefs   = {'npentry','go','nogo','lp','rew'};
+
+gng.data.fileCode = {'trials.mat'};
+hmFiles = projectFiles(gng.data);
+
+clear heat_map
 for iarea = 1:2
-    % area_files  = pick_files(lem.regular,'area_id',iarea);
-    area_files  = pick_files(regular_trials,'area_id',iarea);
-    npentry_fr  = [];
-    nogo_fr     = [];
-    go_fr       = [];
-    lp_fr       = [];
-    rew_fr      = [];
-
-    for ifile = 1:length(area_files)
-        clear trials
-
-
-        load(fullfile(area_files(ifile).folder,area_files(ifile).name))
-        empty_rew = cellfun(@isempty,{trials.rewardframe});
-        trials(empty_rew) = [];
-        [~,firingRates,firingRatesAverage,trialNum,ind_ee] = DataPreProcessTest(trials,0,1,[29 72]); 
-        
-        % load(fullfile(area_files(ifile).folder,area_files(ifile).name),'firingRatesAverage','trials','firingRates');
-
-        % Calculate firing rates aligned to task events.
-
-        tmp_npentry_fr(:,:,1) = squeeze(firingRatesAverage(:,1,1,15:60));
-        tmp_npentry_fr(:,:,2) = squeeze(firingRatesAverage(:,2,1,15:60));
-        npentry_fr = [npentry_fr;squeeze(nanmean(tmp_npentry_fr,3))];
-        go_fr = [go_fr;squeeze(firingRatesAverage(:,2,1,22:67))];
-        nogo_fr = [nogo_fr;squeeze(firingRatesAverage(:,1,1,22:67))];
-
-        nogo = [trials.nogo;];
-        rew = [trials.reward;];
-        go = trials(find(nogo==0 & rew==1));
-        for itrace = 1:length(go)
-            lpress(itrace) = go(itrace).lpressframe(1) - go(itrace).nosepokeentryframe + 29;
-            if lpress(itrace)<69
-                tmp_lp_fr(:,:,itrace) = firingRates(:,2,1,lpress(itrace)-15:lpress(itrace)+22,itrace);
-                rewframe_g(itrace) = go(itrace).rewardframe - go(itrace).nosepokeentryframe + 29;
-                % tmp_rew_fr_g(:,:,itrace) = firingRates(:,2,1,rewframe_g(itrace)-15:rewframe_g(itrace)+7);
-                tmp_rew_fr_g(:,:,itrace) = firingRates(:,2,1,rewframe_g(itrace)-15:rewframe_g(itrace)+14);
-            else
-                continue;
-            end
-        end
-        lp_fr = [lp_fr; squeeze(nanmean(tmp_lp_fr,3))];
-        nogo_corr = trials(find(rew==1 & nogo==1));
-        for itrace = 1:length(nogo_corr)
-            rewframe(itrace) = nogo_corr(itrace).rewardframe - nogo_corr(itrace).nosepokeentryframe + 29;
-            % tmp_rew_fr_ng(:,:,itrace) = firingRates(:,1,1,rewframe(itrace)-15:rewframe(itrace)+7,itrace);
-            tmp_rew_fr_ng(:,:,itrace) = firingRates(:,1,1,rewframe(itrace)-15:rewframe(itrace)+14,itrace);
-        end
-        rew_fr = [rew_fr; squeeze(nanmean(cat(3,tmp_rew_fr_g,tmp_rew_fr_ng),3))];
-        tmp_npentry_fr=[];tmp_lp_fr=[];tmp_rew_fr_ng=[];tmp_rew_fr_g=[];lpress=[];rewframe_g=[];rewframe =[];
+    areaRef   = gng.analysis.area_label{iarea};
+    areaFiles = hmFiles(strcmp({hmFiles.area},areaRef));
+    for iev = 1:length(evRefs)
+        heat_map.(areaRef).(evRefs{iev}) = [];
     end
-    
-    for itrace = 1:size(npentry_fr,1)
-        [~,ind_max(itrace)] = max(npentry_fr(itrace,:));
+
+    for ifile = 1:length(areaFiles)
+        load(areaFiles(ifile).filePath,'trials')
+        trials(cellfun(@isempty,{trials.rewardframe})) = [];   % correct trials only
+        trials = gngRemoveSilentCells(trials);
+
+        [~,firingRates,firingRatesAverage,~,ind_ee] = gngPreProcess(trials,0,win);
+        trials(ind_ee) = [];   % keeps trials aligned with the last dimension of firingRates
+        nFrames = size(firingRates,4);
+
+        % nose-poke entry (mean of No-go and Go) and tone onsets
+        npFr   = squeeze(mean(firingRatesAverage(:,:,1,npCol + evWin),2));
+        goFr   = squeeze(firingRatesAverage(:,2,1,toneCol + evWin));
+        nogoFr = squeeze(firingRatesAverage(:,1,1,toneCol + evWin));
+
+        % lever press (first press) and reward, trial by trial
+        isNogo = [trials.nogo];
+        isRew  = [trials.reward] == 1;
+        lpFr   = eventAligned(firingRates,2,trials(~isNogo & isRew),'lpressframe',evWin,win,nFrames);
+        rewGo  = eventAligned(firingRates,2,trials(~isNogo & isRew),'rewardframe',evWin,win,nFrames);
+        rewNg  = eventAligned(firingRates,1,trials(isNogo & isRew),'rewardframe',evWin,win,nFrames);
+        rewFr  = mean(cat(3,rewGo,rewNg),3,'omitmissing');
+        lpFr   = mean(lpFr,3,'omitmissing');
+
+        heat_map.(areaRef).npentry = cat(1,heat_map.(areaRef).npentry,npFr);
+        heat_map.(areaRef).go      = cat(1,heat_map.(areaRef).go,goFr);
+        heat_map.(areaRef).nogo    = cat(1,heat_map.(areaRef).nogo,nogoFr);
+        heat_map.(areaRef).lp      = cat(1,heat_map.(areaRef).lp,lpFr);
+        heat_map.(areaRef).rew     = cat(1,heat_map.(areaRef).rew,rewFr);
     end
-    % ordering the cells based on the peaks in firing rate of npentry. 
-    [~,cell_order] = sort(ind_max,'ascend');
 
+    % order the cells by the time of their peak around nose-poke entry
+    [~,peakFrame]  = max(heat_map.(areaRef).npentry,[],2);
+    [~,cellOrder]  = sort(peakFrame,'ascend');
+    for iev = 1:length(evRefs)
+        heat_map.(areaRef).(evRefs{iev}) = heat_map.(areaRef).(evRefs{iev})(cellOrder,:);
+    end
+end
+heat_map.time = evWin / gng.analysis.fr_rate;   % s, 0 = event
 
-    heat_map.(gng.analysis.area_label{iarea}).npentry = npentry_fr(cell_order,:);
-    heat_map.(gng.analysis.area_label{iarea}).nogo    = nogo_fr(cell_order,:);
-    heat_map.(gng.analysis.area_label{iarea}).go      = go_fr(cell_order,:);
-    heat_map.(gng.analysis.area_label{iarea}).lp      = lp_fr(cell_order,:);
-    heat_map.(gng.analysis.area_label{iarea}).rew     = rew_fr(cell_order,:);
+if saveFlag
+    save(fullfile(gng.folder.publications,'paper','figure_1','data','heat_map.mat'),'heat_map')
 end
 
-% save(fullfile(gng.file.publications,'/paper/figure_1/data/','heat_map.mat'),'heat_map') 
-
-
-%%
-
+%% local functions
+function evFr = eventAligned(firingRates,cond,evTrials,evField,evWin,win,nFrames)
+% Cuts the correct trials of condition 'cond' (1 No-go, 2 Go) around the first
+% frame of 'evField'. Trials whose window falls outside the cut are left as NaN.
+% evTrials must be in the same order as the trials in firingRates(:,cond,1,:,:).
+evFr = nan(size(firingRates,1),length(evWin),length(evTrials));
+for itrial = 1:length(evTrials)
+    evFrame = evTrials(itrial).(evField);
+    if isempty(evFrame)
+        continue
+    end
+    evCol = evFrame(1) - evTrials(itrial).nosepokeentryframe + win(1) + 1;
+    if evCol + evWin(1) >= 1 && evCol + evWin(end) <= nFrames
+        evFr(:,:,itrial) = reshape(firingRates(:,cond,1,evCol + evWin,itrial),size(evFr,1),[]);
+    end
+end
+end
