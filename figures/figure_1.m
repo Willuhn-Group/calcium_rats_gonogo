@@ -264,7 +264,8 @@ for iarea = 2:-1:1
     area_ref = gng.analysis.area_label{iarea};
     for iev = 1:length(evOrder)
         subplot(2,5,isp);
-        imagesc(heat_map.time,[],heat_map.(area_ref).(evOrder{iev}),[-1 1]); colormap(zissou2)
+        ev_data = heat_map.(area_ref).(evOrder{iev});
+        imagesc(heat_map.time,1:size(ev_data,1),ev_data,[-1 1]); colormap(zissou2)
         set(gca,'FontSize',12,'XTick',[-1 0 1])
         hold on; box off
         xline(0,'--','Color',0.35 * ones(1,3),'LineWidth',2)
