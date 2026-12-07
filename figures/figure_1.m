@@ -5,7 +5,7 @@ load(fullfile(dataDir,'regular_performance.mat'))
 load(fullfile(dataDir,'resp_cells.mat'))
 load(fullfile(dataDir,'heat_map.mat'))          % made by single_cell/model_heatmaps.m
 load(fullfile(dataDir,'gonogo_diff_dur.mat'))
-load(fullfile(gng.folder.support,'Magazine_headentry_lat.mat'))   % not yet in dataDir
+load(fullfile(dataDir,'Magazine_headentry_lat.mat'))   % made by behavior/behavioral_analysis_rewardport_latency.m
 load(fullfile(dataDir,'react.mat'))
 
 %% Panel C: Go/Nogo performance during regular trials
@@ -97,7 +97,6 @@ cohens_d = mean(d_diff) / std(d_diff)
 
 %% Latency to the magazine head entry
 wfig(123); clf; hold on
-task_labels = fieldnames(results);
 set(gcf,'Position',[1400 560 204 252],'Renderer','painters')
 task_data = nan(length(results),2);
 for itask = 1:2
@@ -107,17 +106,18 @@ for itask = 1:2
     %     'MarkerStyle','.',...
     %     'MarkerColor',gng.graph.colors.task{itask});
 
-    mean_perf = mean([results.(task_labels{itask+2})]);
-    err_perf = std([results.(task_labels{itask+2})])/sqrt(length(results));
+    lat_field = ['HEmag_lat_' gng.analysis.trial_label{itask}];   % HEmag_lat_nogo, HEmag_lat_go
+    mean_perf = mean([results.(lat_field)]);
+    err_perf = std([results.(lat_field)])/sqrt(length(results));
 
-    task_data(:,itask) = [results.(task_labels{itask+2})]';
+    task_data(:,itask) = [results.(lat_field)]';
 
     bar(itask,mean_perf,...
         'FaceColor',gng.graph.colors.task{itask},...
         'FaceAlpha',0.45)
     errorbar(itask,mean_perf,err_perf,'.k')
 
-    plot(itask,[results.(task_labels{itask+2})]','o',...
+    plot(itask,[results.(lat_field)]','o',...
         'Color',gng.graph.colors.task{itask},...
         'MarkerFaceColor',gng.graph.colors.task{itask},...
         'MarkerSize',3);
@@ -257,7 +257,6 @@ end
 %% Panel i: calcium activity heatmaps (data from single_cell/model_heatmaps.m)
 
 evOrder = {'npentry','go','nogo','lp','rew'};
-evLines = [-8 8] / gng.analysis.fr_rate;   % dashed lines kept from the previous version (s)
 wfig(13); clf; isp = 1;
 % set(gcf,"Position",[-1847 63 1597 531],"Renderer","painters")
 for iarea = 2:-1:1
@@ -269,7 +268,6 @@ for iarea = 2:-1:1
         set(gca,'FontSize',12,'XTick',[-1 0 1])
         hold on; box off
         xline(0,'--','Color',0.35 * ones(1,3),'LineWidth',2)
-        xline(evLines,'--','Color',0.35 * ones(1,3),'LineWidth',2)
         hold off
         if ~ismember(isp,[1 6])
             set(gca,'YColor','w')
